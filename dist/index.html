@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Создавайте скруглённые QR-коды по одной ссылке или списку. Скачивайте прозрачные PNG и SVG.">
+  <meta name="description" content="Создавайте QR-коды для ссылок, текста и чисел по одному или списком. Скачивайте прозрачные PNG и SVG.">
   <title>QR Студио — генератор QR-кодов</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="stylesheet" href="style.css?v=summary-top">
@@ -22,8 +22,8 @@
         <div class="mode-row">
           <div class="mode-controls">
             <div class="tabs" role="tablist" aria-label="Режим генерации">
-              <button type="button" id="single-tab" role="tab" aria-selected="true" aria-controls="input-panel">Одна ссылка</button>
-              <button type="button" id="batch-tab" role="tab" aria-selected="false" aria-controls="input-panel" tabindex="-1">Список ссылок</button>
+              <button type="button" id="single-tab" role="tab" aria-selected="true" aria-controls="input-panel">Один QR-код</button>
+              <button type="button" id="batch-tab" role="tab" aria-selected="false" aria-controls="input-panel" tabindex="-1">Список QR-кодов</button>
             </div>
             <button type="button" id="settings-toggle" class="settings-button" aria-label="Настройки" aria-expanded="false" aria-controls="settings-panel"><img src="assets/settings.svg" width="24" height="24" alt=""></button>
           </div>
@@ -32,10 +32,11 @@
         <div id="input-panel" class="entry-box" role="tabpanel" aria-labelledby="single-tab">
           <button type="button" id="paste" class="icon-button paste-button" aria-label="Вставить из буфера" title="Вставить из буфера"><img src="assets/paste.svg" width="24" height="24" alt=""></button>
           <span class="entry-divider" aria-hidden="true"></span>
-          <label for="links" class="sr-only" id="input-label">Ссылка</label>
-          <textarea id="links" rows="1" spellcheck="false" autocomplete="off" aria-describedby="errors" placeholder="Вставьте ссылку"></textarea>
+          <label for="links" class="sr-only" id="input-label">Ссылка, текст или число</label>
+          <textarea id="links" rows="1" spellcheck="false" autocomplete="off" aria-describedby="errors batch-hint" placeholder="Введите ссылку, текст или число"></textarea>
           <button type="button" id="clear" class="icon-button clear-button" aria-label="Очистить поле" title="Очистить поле" hidden><img src="assets/clear.svg" width="24" height="24" alt=""></button>
         </div>
+        <p id="batch-hint" class="label-hint" hidden></p>
         <section id="settings-panel" class="settings-panel" aria-label="Настройки" hidden>
           <fieldset class="settings-group">
             <legend>Стиль QR-кода</legend>
@@ -54,6 +55,15 @@
             </div>
             <div id="color-picker" class="kibo-picker" hidden></div>
           </fieldset>
+          <div class="settings-group">
+            <label class="center-toggle">
+              Текст по центру QR-кода
+              <input id="center-enabled" type="checkbox" role="switch" aria-controls="center-text">
+            </label>
+            <label id="content-option" hidden><input type="checkbox" id="use-content">Показывать в центре сам текст или число</label>
+            <input id="center-text" type="text" aria-label="Текст по центру QR-кода" placeholder="Например, Меню" hidden>
+            <p class="label-hint">В списке можно задать свою подпись для каждой ссылки. Для остальных используется общий текст.</p>
+          </div>
           <div class="settings-actions">
             <button type="button" id="settings-cancel" class="secondary-button">Отмена</button>
             <button type="button" id="settings-save" class="dark-button">Сохранить</button>

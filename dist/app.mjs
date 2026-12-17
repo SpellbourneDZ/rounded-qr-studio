@@ -1,11 +1,16 @@
-import { parseLinks, createSvg, filename } from './qr.mjs';
+import { parseLinks, parseRows, createSvg, filename } from './qr.mjs';
+import { fontCss, license } from './assets/nunito.mjs';
 import { mountKiboColorPicker } from './kibo-color-picker.mjs';
 
+const fontStyle = document.createElement('style');
+fontStyle.textContent = fontCss;
+document.head.append(fontStyle);
+const fontReady = document.fonts.load('800 100px Nunito', 'AЯ').catch(() => {});
 const $ = id => document.getElementById(id);
 const modes = { single: { text: '', entries: [] }, batch: { text: '', entries: [] } };
 let mode = 'single';
 let busy = false;
-let settings = { style: 'rounded', color: '#111111' };
+let settings = { style: 'rounded', color: '#111111', centerEnabled: false, useContent: false, centerText: '' };
 let draftSettings = { ...settings };
 let settingsOpen = false;
 const floatingDownload = document.createElement('div');
@@ -31,12 +36,27 @@ function showDownloadDone() {
 function current() { return modes[mode]; }
 const isCustomColor = color => !['#111111', '#ffffff'].includes(color.toLowerCase());
 const badgeLabel = color => color.toLowerCase() === '#ffffff' ? 'Белый' : 'Свой цвет';
+function labelFor(options) {
+  return options.centerEnabled ? options.centerText.trim() : '';
+}
+function renderCode({ value, label, isText }) {
+  const text = label ?? (settings.useContent ? (isText ? value.replace(/\s+/g, ' ') : '') : settings.centerText);
+  return createSvg(value, settings.style, settings.color, settings.centerEnabled ? text : '');
+}
 function updateSettingsPreview() {
+  const mirror = draftSettings.useContent;
+  $('content-option').hidden = !draftSettings.centerEnabled;
+  $('center-text').hidden = !draftSettings.centerEnabled || mirror;
+  const sample = mirror ? '1234' : 'https://example.com';
+  const label = draftSettings.centerEnabled && mirror ? sample : labelFor(draftSettings);
   for (const option of document.querySelectorAll('.style-option')) {
     const input = option.querySelector('input');
     input.checked = input.value === draftSettings.style;
     const preview = option.querySelector('.style-preview');
-    if (!preview.firstElementChild) preview.innerHTML = createSvg('https://example.com', input.value);
+    if (preview.dataset.label !== sample + label) {
+      preview.innerHTML = createSvg(sample, input.value, '#111111', label);
+      preview.dataset.label = sample + label;
+    }
     const badge = option.querySelector('.color-badge');
     badge.hidden = draftSettings.color.toLowerCase() === '#111111' || !input.checked;
     badge.querySelector('.badge-swatch').style.backgroundColor = draftSettings.color;
@@ -57,10 +77,11 @@ function closeSettings(apply) {
   if (apply) {
     settings = { ...draftSettings };
     for (const state of Object.values(modes)) {
-      state.entries = state.entries.map(entry => ({ ...entry, svg: createSvg(entry.url, settings.style, settings.color) }));
+      state.entries = state.entries.map(entry => ({ ...entry, svg: renderCode(entry) }));
     }
   }
   settingsOpen = false;
+  updateBatchHint();
   hideColorPicker();
   $('settings-panel').hidden = true;
   $('input-panel').hidden = false;
@@ -76,7 +97,11 @@ function closeSettings(apply) {
 function openSettings() {
   if (busy) return;
   settingsOpen = true;
+  updateBatchHint();
   draftSettings = { ...settings };
+  $('center-enabled').checked = settings.centerEnabled;
+  $('use-content').checked = settings.useContent;
+  $('center-text').value = settings.centerText;
   colorPicker.setColor(draftSettings.color);
   updateSettingsPreview();
   $('settings-panel').hidden = false;
@@ -97,24 +122,35 @@ function clearMessage() {
   $('input-panel').classList.remove('invalid');
   $('links').removeAttribute('aria-invalid');
 }
+function updateInputSize() {
+  $('input-panel').classList.toggle('batch', mode === 'batch' || $('links').value.includes('\n'));
+}
 function syncInput() {
+  updateInputSize();
   current().text = $('links').value;
   $('clear').hidden = !current().text;
   clearMessage();
+}
+function updateBatchHint() {
+  $('batch-hint').hidden = settingsOpen || mode !== 'batch' || !settings.centerEnabled;
+  $('batch-hint').textContent = settings.useContent
+    ? 'Текст и числа появятся в центре своих кодов. Для ссылки укажите подпись отдельно, например https://example.com | Меню.'
+    : 'Для разных подписей к ссылкам укажите пары вида https://example.com | Меню или вставьте два столбца из таблицы.';
 }
 function setMode(next) {
   if (busy || settingsOpen || mode === next) return;
   hideDownload();
   current().text = $('links').value;
   mode = next;
+  updateBatchHint();
   const batch = mode === 'batch';
   $('links').value = current().text;
   $('links').rows = batch ? 6 : 1;
   $('links').placeholder = batch
-    ? 'Ссылки, по одной на строку, например:\nhttps://example.com\nhttps://example.com/catalog\nhttps://example.com/contacts'
-    : 'Вставьте ссылку';
-  $('input-label').textContent = batch ? 'Ссылки, по одной на строку' : 'Ссылка';
-  $('input-panel').classList.toggle('batch', batch);
+    ? 'Каждая строка — отдельный QR-код\nhttps://example.com\nПример текста\n1234'
+    : 'Введите ссылку, текст или число';
+  $('input-label').textContent = batch ? 'Ссылки, текст или числа по одному на строку' : 'Ссылка, текст или число';
+  updateInputSize();
   $('input-panel').setAttribute('aria-labelledby', batch ? 'batch-tab' : 'single-tab');
   $('generate').textContent = batch ? 'Создать QR-коды' : 'Создать QR-код';
   for (const [id, active] of [['single-tab', !batch], ['batch-tab', batch]]) {
@@ -135,7 +171,11 @@ function save(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-function svgBlob(svg) { return new Blob([svg], { type: 'image/svg+xml' }); }
+function standaloneSvg(svg) {
+  if (!svg.includes('<text ')) return svg;
+  return svg.replace('</svg>', () => `<style>${fontCss}</style><metadata>${license.replaceAll('&', '&amp;')}</metadata></svg>`);
+}
+function svgBlob(svg) { return new Blob([standaloneSvg(svg)], { type: 'image/svg+xml' }); }
 function pngName(entry) { return entry.name.replace(/\.svg$/, '.png'); }
 async function pngBlob(svg) {
   const objectUrl = URL.createObjectURL(svgBlob(svg));
@@ -156,7 +196,7 @@ function makeTile(entry, index, batch) {
   tile.innerHTML = settings.color.toLowerCase() === '#111111' ? entry.svg : entry.svg.replace(/fill="#[0-9a-fA-F]{6}"(?: fill-opacity="[^"]+")?/, 'fill="#111111"');
   if (batch) {
     tile.type = 'button';
-    tile.setAttribute('aria-label', `Скачать SVG для ${entry.url}`);
+    tile.setAttribute('aria-label', `Скачать SVG для ${entry.value}`);
     tile.addEventListener('click', () => {
       save(svgBlob(entry.svg), entry.name);
       if (floatingDownload.classList.contains('visible')) showDownloadDone();
@@ -187,13 +227,13 @@ function makeTile(entry, index, batch) {
     item.className = 'qr-item';
     const link = document.createElement('p');
     link.className = 'qr-link';
-    link.textContent = entry.url;
-    link.title = entry.url;
+    link.textContent = entry.value;
+    link.title = entry.value;
     item.append(tile, link);
     return item;
   } else {
     tile.firstElementChild.setAttribute('role', 'img');
-    tile.firstElementChild.setAttribute('aria-label', `QR-код для ${entry.url}`);
+    tile.firstElementChild.setAttribute('aria-label', `QR-код для ${entry.value}`);
   }
   return tile;
 }
@@ -233,8 +273,8 @@ function renderResults() {
 }
 async function generate() {
   if (busy || settingsOpen) return;
-  let urls;
-  try { urls = parseLinks($('links').value, mode === 'batch'); }
+  let rows;
+  try { rows = parseRows($('links').value, mode === 'batch'); }
   catch (error) {
     $('errors').textContent = error.message;
     $('input-panel').classList.add('invalid');
@@ -247,15 +287,17 @@ async function generate() {
   $('status').textContent = 'Создаём QR-коды…';
   try {
     const entries = [];
-    for (let i = 0; i < urls.length; i++) {
-      entries.push({ url: urls[i], svg: createSvg(urls[i], settings.style, settings.color), name: filename(urls[i], i) });
+    if (settings.centerEnabled) await fontReady;
+    for (const [i, row] of rows.entries()) {
+      const entry = { ...row, name: filename(row.value, i, row.isText) };
+      entries.push({ ...entry, svg: renderCode(entry) });
       if (i % 5 === 0) await new Promise(resolve => setTimeout(resolve, 0));
     }
     current().entries = entries;
     renderResults();
     $('status').textContent = '';
   } catch {
-    $('errors').textContent = 'Не удалось создать QR-коды. Проверьте ссылки и повторите попытку.';
+    $('errors').textContent = 'Не удалось создать QR-коды. Проверьте данные и повторите попытку.';
     $('status').textContent = '';
   } finally {
     busy = false;
@@ -274,7 +316,7 @@ async function download(format) {
       const files = {};
       for (const [index, entry] of entries.entries()) {
         files[format === 'svg' ? entry.name : pngName(entry)] = format === 'svg'
-          ? fflate.strToU8(entry.svg)
+          ? fflate.strToU8(standaloneSvg(entry.svg))
           : new Uint8Array(await (await pngBlob(entry.svg)).arrayBuffer());
         if (index % 5 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       }
@@ -290,6 +332,19 @@ $('batch-tab').addEventListener('click', () => setMode('batch'));
 $('settings-toggle').addEventListener('click', () => settingsOpen ? closeSettings(false) : openSettings());
 $('settings-cancel').addEventListener('click', () => closeSettings(false));
 $('settings-save').addEventListener('click', () => closeSettings(true));
+$('center-enabled').addEventListener('change', event => {
+  draftSettings.centerEnabled = event.target.checked;
+  updateSettingsPreview();
+  if (!$('center-text').hidden) $('center-text').focus();
+});
+$('use-content').addEventListener('change', event => {
+  draftSettings.useContent = event.target.checked;
+  updateSettingsPreview();
+});
+$('center-text').addEventListener('input', event => {
+  draftSettings.centerText = event.target.value;
+  updateSettingsPreview();
+});
 document.querySelectorAll('input[name="qr-style"]').forEach(input => input.addEventListener('change', () => {
   draftSettings.style = input.value;
   updateSettingsPreview();
@@ -318,7 +373,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('click', event => {
   if (!$('color-picker').hidden && !$('color-picker').contains(event.target) && !$('custom-color-toggle').contains(event.target)) hideColorPicker();
 });
-document.querySelector('.tabs').addEventListener('keydown', event => {
+document.querySelector('[role=tablist]').addEventListener('keydown', event => {
   if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
     event.preventDefault();
     setMode(event.key === 'Home' ? 'single' : event.key === 'End' ? 'batch' : mode === 'single' ? 'batch' : 'single');
@@ -327,7 +382,7 @@ document.querySelector('.tabs').addEventListener('keydown', event => {
 });
 $('links').addEventListener('input', syncInput);
 $('links').addEventListener('keydown', event => {
-  if (mode === 'single' && event.key === 'Enter' && !event.shiftKey) {
+  if (mode === 'single' && event.key === 'Enter' && !event.shiftKey && !event.isComposing && !$('links').value.includes('\n')) {
     event.preventDefault();
     generate();
   }
@@ -340,7 +395,7 @@ $('paste').addEventListener('click', async () => {
     syncInput();
     $('links').focus();
   } catch {
-    $('errors').textContent = 'Не удалось прочитать буфер обмена. Вставьте ссылку вручную.';
+    $('errors').textContent = 'Не удалось прочитать буфер обмена. Вставьте данные вручную.';
   }
 });
 $('clear').addEventListener('click', () => {

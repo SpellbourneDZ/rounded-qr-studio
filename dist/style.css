@@ -23,6 +23,8 @@ h1{font-size:40px;font-weight:600;line-height:48px;letter-spacing:-1.2px;margin:
 .input-group{width:100%}
 .mode-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .mode-controls{display:flex;align-items:center;gap:12px;min-width:0}
+#content-option{display:flex;align-items:center;gap:10px;margin-top:16px;cursor:pointer}
+#use-content{width:18px;height:18px;flex:none;margin:0;accent-color:#111}
 .tabs{display:flex;align-items:center;gap:4px;padding:4px;background:#f5f5f5;border-radius:16px}
 .tabs button{height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;color:#111;font-size:16px;letter-spacing:-.48px;line-height:16px;transition:background .24s ease,box-shadow .24s ease,transform .24s ease}
 .tabs button[aria-selected=true]{background:#fff;font-weight:500;box-shadow:0 2px 8px #11111108}
@@ -102,6 +104,15 @@ textarea::-webkit-scrollbar-track,.results::-webkit-scrollbar-track{background:t
 .kibo-color-sample{flex:none;width:24px;height:24px;border:1px solid #e4e4e4;border-radius:6px}
 .kibo-format,.kibo-value,.kibo-opacity{height:32px;min-width:0;padding:0 8px;border:1px solid #e4e4e4;border-radius:6px;background:#f5f5f5;color:#111;font:12px Onest,sans-serif}
 .kibo-format{width:68px}.kibo-value{flex:1}.kibo-opacity{width:44px;padding:0 3px;text-align:center}
+.center-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:20px;font-weight:600;letter-spacing:-.6px;cursor:pointer}
+.center-toggle input{appearance:none;flex:none;width:44px;height:26px;margin:0;padding:3px;border:0;border-radius:20px;background:#e5e5e5;cursor:pointer}
+.center-toggle input::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s ease}
+.center-toggle input:checked{background:#c3f467}
+.center-toggle input:checked::before{transform:translateX(18px);background:#111}
+#center-text{width:100%;margin-top:16px;padding:14px 16px;border:1px solid #e9e9e9;border-radius:14px;font:inherit;color:inherit}
+.center-toggle input:focus-visible,#center-text:focus{outline:2px solid #79a92f;outline-offset:3px}
+.label-hint{margin:10px 0 0;font-size:14px;line-height:1.45;color:#666;overflow-wrap:anywhere}
+#center-text[hidden]+.label-hint{display:none}
 .settings-actions{display:flex;justify-content:flex-end;gap:8px}
 .output{margin-top:48px;animation:enter .55s .13s cubic-bezier(.2,.8,.2,1) both}
 .results{position:relative;width:100%;height:320px;border:1px solid #efefef;border-radius:16px;background-color:#fff;background-image:radial-gradient(#eee 1px,transparent 1px);background-size:10px 10px;background-position:3px 3px;overflow:hidden;transition:height .32s cubic-bezier(.2,.8,.2,1),border-color .25s ease}
@@ -143,4 +154,5 @@ textarea::-webkit-scrollbar-track,.results::-webkit-scrollbar-track{background:t
 @keyframes tile-in{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:760px){.app-shell{margin-top:48px}.mode-row{flex-wrap:wrap}.mode-row .generate-button{margin-left:auto}.style-options{justify-content:start;gap:24px;overflow-x:auto;padding:12px 12px 8px;scroll-snap-type:x mandatory}.style-option{scroll-snap-align:start}.qr-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:24px}.qr-item,.qr-tile{width:100%}.qr-tile{height:auto;aspect-ratio:1}.output-actions{flex-wrap:wrap}.result-summary{flex-basis:100%}}
 @media(max-width:500px){h1{font-size:34px}.masthead p{font-size:16px}.qr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{font-size:14px;padding:0 11px}.mode-row{gap:8px}.settings-panel{padding:20px}.download-buttons{width:100%}.download-buttons button{flex:1;font-size:14px}.batch textarea{white-space:pre-wrap;overflow-wrap:anywhere}}
+@media(max-width:400px){.mode-controls{gap:6px}.tabs button{padding:0 6px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
